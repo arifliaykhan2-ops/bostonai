@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DetailHeader, MediaCard, MediaVideo } from '@/components/DetailParts';
+import { CharacterPicker } from '@/components/CharacterPicker';
 import { ScreenBackground } from '@/components/ScreenBackground';
 import { Button, Chip } from '@/components/ui';
 import { useCredits } from '@/hooks/useCredits';
@@ -36,6 +37,8 @@ export default function EffectScreen() {
   const { colors } = useTheme();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The saved character whose photos fill the slots, if one is picked. */
+  const [characterId, setCharacterId] = useState<string | null>(null);
 
   if (!effect) {
     return (
@@ -46,6 +49,8 @@ export default function EffectScreen() {
   }
 
   const isApp = effect.section === 'app';
+  // Apps and templates about one person can take a saved character; products, edits and duos can't.
+  const usesPerson = effect.input_kind === 'photo' && !['product', 'edit', 'couples'].includes(effect.category);
   const isImage = effect.kind === 'image';
   const textInput = effect.text_input;
   const scriptOk = !textInput || (script.trim().length >= 2 && script.trim().length <= textInput.max);
@@ -134,7 +139,7 @@ export default function EffectScreen() {
         <DetailHeader
           title={fx.title(effect)}
           subtitle={`${isApp ? t('effect.kindApp') : t('effect.kindTemplate')} · ⚡ ${
-            textInput ? t('effect.fromCredits', { count: effect.credits }) : tp('common.credits', effect.credits)
+            textInput?.credits_per_char ? t('effect.fromCredits', { count: effect.credits }) : tp('common.credits', effect.credits)
           }`}
         />
 
@@ -162,8 +167,34 @@ export default function EffectScreen() {
               ? t('effect.tipApp')
               : t('effect.tipTemplate', { who: fx.subtitle(effect) ?? t('effect.onePerson') })}
           </Text>
+          {usesPerson ? (
+            <CharacterPicker
+              selectedId={characterId}
+              onPick={(c) => {
+                setCharacterId(c?.id ?? null);
+                setError(null);
+                if (!c) {
+                  setPhoto(null);
+                  setMorePhotos([]);
+                  return;
+                }
+                // Photo 1 is the main input; the rest fill the optional references (Photoshoot).
+                setPhoto(c.photos[0].url);
+                setMorePhotos(c.photos.slice(1, 1 + effect.more_photos).map((p) => p.url));
+              }}
+            />
+          ) : null}
           <View style={s.slots}>
-            <PhotoSlot uri={photo} label={effect.image2 ? t('effect.yourPhoto') : undefined} onPress={() => pick(setPhoto)} />
+            <PhotoSlot
+              uri={photo}
+              label={effect.image2 ? t('effect.yourPhoto') : undefined}
+              onPress={() =>
+                pick((uri) => {
+                  setPhoto(uri);
+                  setCharacterId(null);
+                })
+              }
+            />
             {effect.image2 ? (
               <PhotoSlot uri={photo2} label={fx.image2Label(effect)} onPress={() => pick(setPhoto2)} />
             ) : null}

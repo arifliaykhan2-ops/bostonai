@@ -61,22 +61,8 @@ export const CURATED: CuratedModel[] = [
 /** Floors per kind: fal's unit price is the cheapest tier, so cheap-looking videos can't run at a loss. */
 export const MIN_CREDITS = { image: 1, video: 20 } as const;
 
-/** Mirrors mobile/src/lib/presets.ts — the server applies templates by id. */
-export const PRESETS: Record<string, { kind: 'image' | 'video'; template: string }> = {
-  'none-image': { kind: 'image', template: '{prompt}' },
-  'cinematic-still': {
-    kind: 'image',
-    template: '{prompt}, cinematic film still, anamorphic lens, soft volumetric light, 35mm grain',
-  },
-  'product-shot': {
-    kind: 'image',
-    template: '{prompt}, studio product photography, seamless backdrop, softbox lighting, ultra sharp',
-  },
-  'none-video': { kind: 'video', template: '{prompt}' },
-  'dolly-in': { kind: 'video', template: '{prompt}. Slow, smooth dolly-in camera move toward the subject.' },
-  orbit: { kind: 'video', template: '{prompt}. Camera orbits 180 degrees around the subject, steady and smooth.' },
-  handheld: { kind: 'video', template: '{prompt}. Handheld documentary camera, subtle natural shake.' },
-};
+/** Create-tab presets (styles and camera moves), shared with the app. */
+export { PRESETS } from './presets.ts';
 
 /** Product id (App Store Connect / RevenueCat) → credits granted per purchase or renewal. */
 export const PRODUCT_CREDITS: Record<string, number> = {

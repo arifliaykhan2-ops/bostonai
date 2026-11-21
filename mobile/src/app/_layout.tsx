@@ -58,6 +58,7 @@ function RootNavigator() {
           <Stack.Screen name="showcase/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="effect/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="consent" options={{ presentation: 'modal', title: t('consent.navTitle') }} />
+          <Stack.Screen name="characters" options={{ presentation: 'modal', title: t('character.navTitle') }} />
           <Stack.Screen name="paywall" options={{ presentation: 'modal', title: t('paywall.navTitle') }} />
         </Stack.Protected>
         <Stack.Protected guard={!session}>

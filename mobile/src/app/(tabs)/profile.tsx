@@ -93,6 +93,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={s.group}>
+          <Row label={t('character.navTitle')} onPress={() => router.push('/characters')} />
           <Row label={t('profile.restore')} onPress={restore} />
           <Row
             label={t('profile.consent')}
