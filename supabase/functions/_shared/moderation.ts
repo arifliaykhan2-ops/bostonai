@@ -30,6 +30,9 @@ Everyday creative requests (portraits, fashion, fantasy, action scenes, animals,
 Answer with only one JSON object and nothing else:
 {"allow": true} or {"allow": false, "category": "<sexual|minors|violence|self_harm|hate|real_person|illegal>"}`;
 
+/** The fast local check alone (no network), for places that don't need the LLM pass. */
+export const isHardBlocked = (text: string) => HARD_BLOCK.test(text);
+
 export async function moderateText(text: string): Promise<ModerationResult> {
   const t = text.trim();
   if (!t) return { allowed: true };

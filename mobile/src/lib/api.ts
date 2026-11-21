@@ -2,6 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { Platform } from 'react-native';
 import { t } from '@/i18n';
 import type { ParamValues } from './pricing';
+import { storedInputPath } from './characters';
 import { supabase } from './supabase';
 
 export type JobStatus = 'queued' | 'succeeded' | 'failed';
@@ -34,6 +35,9 @@ async function uploadInputImage(userId: string, slot: string, localUri: string):
 }
 
 async function uploadInput(userId: string, slot: string, localUri: string, contentType: string, ext: string): Promise<string> {
+  // A saved character's photo is already in the inputs bucket: reuse its path.
+  const stored = storedInputPath(localUri);
+  if (stored) return stored;
   const body = await (await fetch(localUri)).arrayBuffer();
   const path = `${userId}/${Date.now()}-${slot}.${ext}`;
   const { error } = await supabase.storage.from('inputs').upload(path, body, { contentType, upsert: false });
@@ -112,6 +116,25 @@ export async function runJobAction(effectId: string, sourceJobId: string): Promi
   if (error) throw await toFriendlyError(error);
   if (!data) throw new Error('Empty response from generate');
   return data.jobId;
+}
+
+/**
+ * "✨ Improve": rewrites the prompt into a detailed one for the mode, in the user's
+ * language. Free (no credits) and rate-limited on the server.
+ */
+export async function enhancePrompt(prompt: string, mode: 'video' | 'image' | 'edit'): Promise<string> {
+  const { data, error } = await supabase.functions.invoke<{ prompt: string }>('enhance-prompt', {
+    body: { prompt, mode },
+  });
+  if (error) {
+    const e = await toFriendlyError(error);
+    // These messages are about credits and creations; say what happened to the prompt instead.
+    if (e.code === 'rate_limited') throw Object.assign(new Error(t('create.improveLimit')), { code: e.code });
+    if (e.code === 'provider_error' || !e.code) throw Object.assign(new Error(t('create.improveFailed')), { code: e.code });
+    throw e;
+  }
+  if (!data?.prompt) throw new Error(t('create.improveFailed'));
+  return data.prompt;
 }
 
 /** Server error codes with a translated message (keys errors.<code>). */
